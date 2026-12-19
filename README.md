@@ -63,4 +63,6 @@ Tests use a local Fetch stub. No Mail-Reacher account or API key is required.
 
 ## Publishing
 
-Keep the four package versions and the adapters' SDK dependencies in sync. Run the **Publish packages** workflow with `dry_run=true` to inspect the archives. Publishing a GitHub release or running the workflow with `dry_run=false` publishes new versions to npm using the `NPM_TOKEN` repository secret. Versions that already exist are skipped.
+Keep the four package versions and the adapters' SDK dependencies in sync. Run **Publish packages** with `dry_run=true` to inspect the archives. Publishing a GitHub release or running the workflow on `main` with `dry_run=false` publishes missing versions to npm. Versions already on the registry are skipped.
+
+Each package authorizes `CodibleNet/mail-reacher-js` and the workflow file `publish.yml` through [npm trusted publishing](https://docs.npmjs.com/trusted-publishers/). The GitHub-hosted job uses a short-lived OIDC identity with `id-token: write`. If the workflow file is renamed, update the trusted publisher for all four packages before the next release.
