@@ -27,7 +27,6 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
-          registry-url: https://registry.npmjs.org
           cache: yarn
       - run: yarn install --frozen-lockfile
       - run: yarn typecheck
@@ -40,6 +39,9 @@ jobs:
         run: |
           if [ -z "$DRY_RUN" ]; then
             test -n "$NODE_AUTH_TOKEN" || (echo "Missing NPM_TOKEN repository secret" && exit 1)
+            # Yarn 1 expands every npmrc variable, even when it only reads its cache.
+            export NPM_CONFIG_USERCONFIG="$RUNNER_TEMP/mail-reacher.npmrc"
+            printf '%s\n' '//registry.npmjs.org/:_authToken=${NODE_AUTH_TOKEN}' > "$NPM_CONFIG_USERCONFIG"
           fi
           publish_package() {
             local dir="$1"
