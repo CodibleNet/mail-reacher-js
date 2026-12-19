@@ -1,4 +1,4 @@
-import { MailReacher, type MailReacherOptions, type SendEmailInput } from '@mail-reacher/sdk';
+import { MailReacher, type MailReacherOptions, type SendEmailInput, type SendEmailResponse } from '@mail-reacher/sdk';
 
 export type NextMailReacherOptions = Partial<MailReacherOptions> & {
   apiKey?: string;
@@ -6,8 +6,8 @@ export type NextMailReacherOptions = Partial<MailReacherOptions> & {
 
 export interface NextMailReacher {
   client: MailReacher;
-  sendEmail: (input: SendEmailInput) => Promise<unknown>;
-  sendTemplate: (input: SendTemplateInput) => Promise<unknown>;
+  sendEmail: (input: SendEmailInput) => Promise<SendEmailResponse>;
+  sendTemplate: (input: SendTemplateInput) => Promise<SendEmailResponse>;
 }
 
 export type SendTemplateInput = Omit<SendEmailInput, 'html' | 'templateId'> & {

@@ -1,8 +1,8 @@
-import { MailReacher, type MailReacherOptions, type MailReacherRecipient, type SendEmailInput } from '@mail-reacher/sdk';
+import { MailReacher, type MailReacherOptions, type MailReacherRecipient, type SendEmailInput, type SimulationOptions } from '@mail-reacher/sdk';
 
 export interface MailReacherTransportOptions extends MailReacherOptions {}
 
-export interface NodemailerMailOptions {
+export interface NodemailerMailOptions extends SimulationOptions {
   to?: AddressLike;
   cc?: AddressLike;
   bcc?: AddressLike;
@@ -25,7 +25,7 @@ export function mailReacherTransport(options: MailReacherTransportOptions) {
 
   return {
     name: 'MailReacher',
-    version: '0.1.0',
+    version: '0.1.1',
     async send(mail: { data: NodemailerMailOptions }, callback: NodemailerTransportCallback): Promise<void> {
       try {
         const payload = toSendEmailInput(mail.data);
@@ -59,6 +59,14 @@ function toSendEmailInput(mail: NodemailerMailOptions): SendEmailInput {
   const replyTo = firstAddress(mail.replyTo);
   const html = bufferToString(mail.html);
   const text = bufferToString(mail.text);
+
+  if (mail.expectedMode !== undefined) {
+    input.expectedMode = mail.expectedMode;
+  }
+
+  if (mail.expected_mode !== undefined) {
+    input.expected_mode = mail.expected_mode;
+  }
 
   if (cc) {
     input.cc = cc;
