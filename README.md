@@ -1,58 +1,66 @@
-# Mail Reacher JavaScript
+# Mail-Reacher for JavaScript and TypeScript
 
-Official TypeScript SDK and framework integrations for [Mail Reacher](https://mail-reacher.com): one API key for dev, staging and production emails, with provider portability built in.
+Preview the welcome email your app sends to [Mail-Reacher](https://mail-reacher.com/), then use the same server-side code to deliver through your email provider. The SDK uses the built-in Fetch API and has no runtime dependencies.
 
-## Packages
+[Try a simulation](https://mail-reacher.com/register?intent=simulation&utm_source=partner&utm_medium=referral&utm_campaign=js_sdk_readme) · [API quickstart](https://mail-reacher.com/docs#quickstart) · [npm](https://www.npmjs.com/package/@mail-reacher/sdk)
 
-- `@mail-reacher/sdk` — core TypeScript client for the Mail Reacher API.
-- `@mail-reacher/next` — server-only Next.js helper for App Router, Route Handlers and Server Actions.
-- `@mail-reacher/nodemailer` — Nodemailer transport adapter for existing Node email code.
-- `@mail-reacher/tanstack-start` — TanStack Start server helper built on top of the SDK.
+## Preview an email without delivering it
 
-## Install
+In Mail-Reacher, choose an active environment **without an assigned provider**. Create a key with the `emails:send` permission and set `MAILREACHER_API_KEY` in your server environment. Keep the key out of client code and version control.
 
-```bash
-yarn add @mail-reacher/sdk
-```
-
-Framework helpers depend on the SDK and can be installed only where needed:
+Use Node.js 22 or later. The simulation guard requires version **0.1.1 or later** of the SDK and any adapter you use.
 
 ```bash
-yarn add @mail-reacher/next
-yarn add @mail-reacher/nodemailer
-yarn add @mail-reacher/tanstack-start
+npm install @mail-reacher/sdk@^0.1.1
 ```
 
-## Quick start
+Save the following as `preview.mjs` and run `node preview.mjs`.
 
-```ts
+```js
 import { MailReacher } from '@mail-reacher/sdk';
 
-const mailer = new MailReacher({
-  apiKey: process.env.MAILREACHER_API_KEY!,
+const mail = new MailReacher({
+  apiKey: process.env.MAILREACHER_API_KEY,
+  expectedMode: 'simulation',
 });
 
-await mailer.emails.send({
-  to: 'user@example.com',
-  subject: 'Welcome',
-  html: '<p>Hello from Mail Reacher</p>',
+const { data } = await mail.emails.send({
+  to: 'ada@example.com',
+  fromEmail: 'hello@example.com',
+  fromName: 'Sunday Post',
+  subject: 'Welcome to Sunday Post',
+  html: '<h1>Welcome, Ada!</h1><p>Your first issue arrives on Sunday.</p>',
 });
+
+console.log(data.status);
 ```
 
-Keep `MAILREACHER_API_KEY` server-side only. The API key selects the Mail Reacher project environment: test keys simulate delivery, live keys send through the configured provider.
+You should see `simulated`. Open **Email previews** in your Mail-Reacher project and select **Welcome to Sunday Post** to see the rendered HTML. A simulation uses no sending quota.
 
-## Publishing
+Setting `expectedMode: 'simulation'` on the client protects every request. You can also set it on an individual message. The HTTP spelling `expected_mode` is accepted in both places. If a provider is assigned, the API rejects a guarded request with HTTP 409 and `simulation_required`. An environment name or key prefix alone cannot guarantee a preview.
 
-Packages are published to npm under the public `@mail-reacher/*` scope.
+For real delivery, use a separate environment with a [connected provider](https://mail-reacher.com/docs#providers), an authorized sender and a new client without the guard. Test with an address you control.
 
-1. Make sure the `NPM_TOKEN` repository secret is configured.
-2. Create a GitHub release such as `v0.1.0`, or run the **Publish packages** workflow manually.
-3. Run the workflow once with `dry_run=true` before the first real publish.
+## Choose a server integration
+
+| Package | Use it for |
+| --- | --- |
+| [`@mail-reacher/sdk`](packages/sdk) | Sending HTML or a stored template from JavaScript or TypeScript |
+| [`@mail-reacher/next`](packages/next) | Next.js Server Actions and Route Handlers |
+| [`@mail-reacher/nodemailer`](packages/nodemailer) | A transport for an existing Nodemailer app |
+| [`@mail-reacher/tanstack-start`](packages/tanstack-start) | TanStack Start server functions |
 
 ## Development
 
 ```bash
-yarn install
+yarn install --frozen-lockfile
 yarn typecheck
 yarn build
+yarn test
 ```
+
+Tests use a local Fetch stub. No Mail-Reacher account or API key is required.
+
+## Publishing
+
+Keep the four package versions and the adapters' SDK dependencies in sync. Run the **Publish packages** workflow with `dry_run=true` to inspect the archives. Publishing a GitHub release or running the workflow with `dry_run=false` publishes new versions to npm using the `NPM_TOKEN` repository secret. Versions that already exist are skipped.

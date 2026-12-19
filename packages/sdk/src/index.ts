@@ -6,7 +6,14 @@ export type MailReacherRecipient = string | {
 export type MailReacherMetadata = Record<string, string | number | boolean | null | string[] | number[]>;
 export type MailReacherVariables = Record<string, string | number | boolean | null>;
 
-export interface SendEmailInput {
+export interface SimulationOptions {
+  /** Reject delivery if a provider is assigned to this environment. */
+  expectedMode?: 'simulation';
+  /** Alias for callers using the HTTP API field name. */
+  expected_mode?: 'simulation';
+}
+
+export interface SendEmailInput extends SimulationOptions {
   to: MailReacherRecipient | MailReacherRecipient[];
   cc?: MailReacherRecipient[];
   bcc?: MailReacherRecipient[];
@@ -19,6 +26,13 @@ export interface SendEmailInput {
   text?: string;
   templateId?: string | number;
   variables?: MailReacherVariables;
+  tag?: string;
+  content?: {
+    key: string;
+    revision: string;
+    locale?: 'en' | 'fr' | 'en-US' | 'en-GB' | 'fr-FR';
+  };
+  tracking?: { mode: 'off' | 'individual' } | { mode: 'aggregate'; group_id: string };
   metadata?: MailReacherMetadata;
 }
 
@@ -36,7 +50,7 @@ export interface SendEmailResponse {
   data: MailReacherEmailLog;
 }
 
-export interface MailReacherOptions {
+export interface MailReacherOptions extends SimulationOptions {
   apiKey: string;
   baseUrl?: string;
   fetch?: typeof fetch;
@@ -61,6 +75,7 @@ export class MailReacher {
 
   private readonly apiKey: string;
   private readonly baseUrl: string;
+  private readonly expectedMode: MailReacherOptions['expectedMode'];
   private readonly fetcher: typeof fetch;
 
   public constructor(options: MailReacherOptions) {
@@ -69,6 +84,7 @@ export class MailReacher {
     }
 
     this.apiKey = options.apiKey;
+    this.expectedMode = readExpectedMode(options);
     this.baseUrl = (options.baseUrl ?? 'https://mail-reacher.com').replace(/\/$/, '');
     this.fetcher = options.fetch ?? fetch;
     this.emails = {
@@ -77,9 +93,14 @@ export class MailReacher {
   }
 
   private async sendEmail(input: SendEmailInput): Promise<SendEmailResponse> {
+    const payload = toApiPayload(input);
+    if (this.expectedMode !== undefined) {
+      payload.expected_mode = this.expectedMode;
+    }
+
     return this.request<SendEmailResponse>('/api/emails/send', {
       method: 'POST',
-      body: JSON.stringify(toApiPayload(input)),
+      body: JSON.stringify(payload),
     });
   }
 
@@ -106,7 +127,8 @@ export class MailReacher {
 
 export function toApiPayload(input: SendEmailInput): Record<string, unknown> {
   return compact({
-    to: input.to,
+    expected_mode: readExpectedMode(input),
+    to: typeof input.to === 'string' || Array.isArray(input.to) ? input.to : [input.to],
     cc: input.cc,
     bcc: input.bcc,
     from: input.from,
@@ -118,8 +140,20 @@ export function toApiPayload(input: SendEmailInput): Record<string, unknown> {
     text: input.text,
     template_id: input.templateId,
     variables: input.variables,
+    tag: input.tag,
+    content: input.content,
+    tracking: input.tracking,
     metadata: input.metadata,
   });
+}
+
+function readExpectedMode({ expectedMode, expected_mode }: SimulationOptions) {
+  if ((expectedMode !== undefined && expectedMode !== 'simulation')
+    || (expected_mode !== undefined && expected_mode !== 'simulation')) {
+    throw new TypeError('Mail-Reacher only supports "simulation" for expectedMode or expected_mode.');
+  }
+
+  return expectedMode ?? expected_mode;
 }
 
 function compact(payload: Record<string, unknown>): Record<string, unknown> {

@@ -1,29 +1,23 @@
 # Next.js App Router example
 
-```ts
-// src/lib/mail.ts
-import { createMailReacher } from '@mail-reacher/next';
+Install `@mail-reacher/next@^0.1.1` and set `MAILREACHER_API_KEY` in your server environment. Use a key with `emails:send` from an active environment without a provider.
 
-export const mail = createMailReacher();
-```
+In `src/app/actions.ts`, create a server action for a local preview.
 
 ```ts
-// src/app/actions.ts
 'use server';
 
-import { mail } from '@/lib/mail';
+import { createMailReacher } from '@mail-reacher/next';
 
-export async function sendWelcomeEmail(email: string) {
-  await mail.sendEmail({
-    to: email,
-    subject: 'Welcome',
-    html: '<p>Welcome to the app.</p>',
+export async function previewWelcome() {
+  const mail = createMailReacher({ expectedMode: 'simulation' });
+  const { data } = await mail.sendEmail({
+    to: 'ada@example.com',
+    subject: 'Welcome to Sunday Post',
+    html: '<h1>Welcome, Ada!</h1>',
   });
+  return data.status;
 }
 ```
 
-`.env.local`:
-
-```env
-MAILREACHER_API_KEY=mr_test_xxx
-```
+Check for `simulated` and open **Email previews**. Authenticate and authorize callers before exposing a Server Action to users.
