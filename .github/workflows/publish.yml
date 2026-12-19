@@ -14,11 +14,11 @@ on:
   release:
     types: [published]
 
-permissions:
-  contents: read
-
 jobs:
   publish:
+    permissions:
+      contents: read
+      id-token: write
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -27,22 +27,15 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
-          cache: yarn
+          package-manager-cache: false
       - run: yarn install --frozen-lockfile
       - run: yarn typecheck
       - run: yarn build
       - run: yarn test
       - name: Publish @mail-reacher packages
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
           DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run == 'true' && '--dry-run' || '' }}
         run: |
-          if [ -z "$DRY_RUN" ]; then
-            test -n "$NODE_AUTH_TOKEN" || (echo "Missing NPM_TOKEN repository secret" && exit 1)
-            # Yarn 1 expands every npmrc variable, even when it only reads its cache.
-            export NPM_CONFIG_USERCONFIG="$RUNNER_TEMP/mail-reacher.npmrc"
-            printf '%s\n' '//registry.npmjs.org/:_authToken=${NODE_AUTH_TOKEN}' > "$NPM_CONFIG_USERCONFIG"
-          fi
           publish_package() {
             local dir="$1"
             local name version
@@ -54,7 +47,7 @@ jobs:
               return 0
             fi
 
-            npm publish "./${dir}" --access public $DRY_RUN
+            npm publish "./${dir}" --access public --registry=https://registry.npmjs.org/ $DRY_RUN
           }
 
           publish_package packages/sdk
